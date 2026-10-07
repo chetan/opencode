@@ -148,10 +148,21 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
   const refreshProjects = () =>
     loadProjects({ scope: serverSDK.scope, project: serverSDK.api.project, setGlobalStore, queryClient })
 
+  const missingProjects = new Set<string>()
   const unsub = serverSDK.event.listen((event) => {
     connection.handleEvent({ type: event.type })
 
     if (event.type === "project.updated") applyProjectUpdate(event.data)
+
+    // A first session can be the only event that announces a newly registered project.
+    if (
+      event.type === "session.created" &&
+      !missingProjects.has(event.data.projectID) &&
+      !globalStore.project.some((project) => project.id === event.data.projectID)
+    ) {
+      missingProjects.add(event.data.projectID)
+      void refreshProjects().catch(() => missingProjects.delete(event.data.projectID))
+    }
 
     if (event.type === "worktree.updated") {
       void worktrees.list(event.data.projectID)

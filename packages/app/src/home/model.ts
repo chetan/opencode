@@ -1,4 +1,5 @@
 import { useGlobal, useServerCtx } from "@/runtime/server/runtime"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useLayout } from "@/shell/state/layout"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { isServerFailed } from "@/runtime/server/health-machine"
@@ -20,9 +21,13 @@ import {
 export function createHomeController() {
   const layout = useLayout()
   const global = useGlobal()
+  const platform = usePlatform()
   const servers = useServers()
   const pluginServers = usePluginServers()
   const sessions = createProjectSessionActions()
+
+  const homeProjects = (ctx: ReturnType<typeof global.serverCtx>) =>
+    (platform.platform === "web" ? ctx?.projects.discovered() : ctx?.projects.used()) ?? []
 
   const env = createMemo(
     (): HomeEnvSnapshot => ({
@@ -37,7 +42,7 @@ export function createHomeController() {
           failed: isServerFailed(global.servers.health[key]),
           connected: ctx?.sdk.connection.status() === "connected",
           projectsReady: !!ctx?.sync.project.ready() && servers.projects.forServer(key).legacy() === undefined,
-          usedProjects: (ctx?.projects.used() ?? []).map((project) => ({ id: project.id, worktree: project.worktree })),
+          usedProjects: homeProjects(ctx).map((project) => ({ id: project.id, worktree: project.worktree })),
         }
       }),
     }),
@@ -112,8 +117,7 @@ export function createHomeController() {
 
   const focusedServerCtx = useServerCtx(focusedServer)
   const focusedSync = () => focusedServerCtx()?.sync
-  // Home lists the server's projects this client has used.
-  const projects = createMemo(() => focusedServerCtx()?.projects.used() ?? [])
+  const projects = createMemo(() => homeProjects(focusedServerCtx()))
 
   const selectedProject = createMemo(() => {
     const directory = selection().directory
@@ -141,7 +145,7 @@ export function createHomeController() {
       list: projects,
       selected: selectedProject,
       newSession: newSessionProject,
-      forServer: (conn: ServerConnection.Any) => global.serverCtx(ServerConnection.key(conn))?.projects.used() ?? [],
+      forServer: (conn: ServerConnection.Any) => homeProjects(global.serverCtx(ServerConnection.key(conn))),
       select: (conn: ServerConnection.Any, directory: string) =>
         send({ type: "project.toggled", server: ServerConnection.key(conn), directory }),
       add: (conn: ServerConnection.Any, directories: string[]) =>
