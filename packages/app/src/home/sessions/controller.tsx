@@ -15,7 +15,12 @@ import {
   untrack,
 } from "solid-js"
 import { notifySessionTabsRemoved } from "@/shell/titlebar/session-events"
-import { HOME_SESSION_LIMIT, mergeHomeSessionIndex, retainHomeSessions } from "@/home/sessions/index"
+import {
+  createReconnectTracker,
+  HOME_SESSION_LIMIT,
+  mergeHomeSessionIndex,
+  retainHomeSessions,
+} from "@/home/sessions/index"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
@@ -192,6 +197,16 @@ export function createHomeSessionsController(home: HomeController) {
   createEffect(() => {
     const current = focus()
     untrack(() => dispatchLoad({ type: "context.changed", target: homeSessionsTarget(current) }))
+  })
+
+  const reconnected = createReconnectTracker<ServerConnection.Key>()
+  createEffect(() => {
+    const current = focus()
+
+    if (!current || !reconnected(current.key, home.server.focusedContext()?.sdk.connection.status())) return
+
+    void queryClient.invalidateQueries({ queryKey: ["home-sessions", current.conn], exact: true })
+    void queryClient.invalidateQueries({ queryKey: ["project-sessions", current.conn] })
   })
 
   // The query refetched on invalidation and on reconnect while stale; the machine keeps both.

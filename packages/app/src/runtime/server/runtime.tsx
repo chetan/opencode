@@ -308,6 +308,20 @@ function createServerController(
     return unique().filter((project) => paths.has(pathKey(project.worktree)))
   })
 
+  const discovered = createMemo(() => {
+    const hidden = new Set(projects.hidden())
+    const opened = new Set(used().map((project) => pathKey(project.worktree)))
+
+    return [
+      ...used(),
+      ...unique().filter((project) => {
+        const key = pathKey(project.worktree)
+
+        return !!key && !opened.has(key) && !hidden.has(key)
+      }),
+    ]
+  })
+
   const forDirectory = (directory: string): Project | undefined => {
     const key = pathKey(directory)
 
@@ -336,6 +350,7 @@ function createServerController(
       .get({ location: { directory } })
       .then(async (location) => {
         await sync.project.refresh()
+        projects.showPath(pathKey(location.project.canonical))
         projects.touch(location.project.id)
 
         return list().find((project) => project.id === location.project.id)
@@ -362,19 +377,24 @@ function createServerController(
       list,
       unique,
       used,
+      discovered,
       add,
       forDirectory,
       forSession: (session: SessionInfo): Project | undefined => projectForSession(session, list()),
       last: () => list().find((project) => project.id === projects.last()),
       // Marks the project of a directory as used from this client, and as the last one.
       touch(directory: string) {
-        const id = forDirectory(directory)?.id
+        const project = forDirectory(directory)
 
-        if (id) projects.touch(id)
+        if (!project) return
+
+        projects.showPath(pathKey(project.worktree))
+        projects.touch(project.id)
       },
       // Removes a project from this client's used projects until it is used again; the server keeps it.
       hide(project: Pick<Project, "worktree">) {
         const key = pathKey(project.worktree)
+        projects.hidePath(key)
         projects.hide(list().flatMap((item) => (pathKey(item.worktree) === key ? [item.id] : [])))
       },
     },
