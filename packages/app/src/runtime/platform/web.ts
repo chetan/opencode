@@ -1,12 +1,14 @@
 import { createBrowserDraftStore } from "@/runtime/persistence/drafts"
 import { basePath } from "./base-path"
 import type { Platform } from "./platform"
+import { createWebFetch } from "./web-fetch"
 
 const SETTINGS_WINDOW_NAME = "opencode-settings"
 
 export function createWebPlatform(version: string) {
   const platform: Platform = {
     platform: "web",
+    fetch: createWebFetch(),
     settingsWindow: typeof window !== "undefined" && window.name === SETTINGS_WINDOW_NAME,
     openSettingsWindow(url) {
       const popup = window.open(url, SETTINGS_WINDOW_NAME, "popup,width=980,height=720")
