@@ -1753,6 +1753,7 @@
 
   /* The resource list scrolls within 240px, or less when the header and footer leave less room, so every resource can be reviewed. */
   [data-slot="permission-row"][data-variant="patterns"] {
+    grid-template-columns: 20px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
     flex: 0 1 auto;
@@ -1833,6 +1834,7 @@
     min-height: 0;
     max-height: 240px;
     overflow-y: auto;
+    min-width: 0;
 
     /* The user approves every command in this list, so its thumb stays visible without hover to show when more are
        below. Hover and drag still darken it, as in the shared scrollbar. */
@@ -1857,6 +1859,8 @@
       font-weight: 440;
       line-height: var(--line-height-base);
       letter-spacing: -0.04px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
   }
 
