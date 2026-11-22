@@ -306,8 +306,8 @@ const layer = Layer.effect(
       if (base) delete base.formattedCommand
       const command = input.resources.length === 1 ? input.resources[0] : undefined
       const formatted =
-        command?.includes("<<") && isShellResource(input, command) && (yield* flags.enabled("permission_command_format"))
-          ? yield* formatPermissionCommand(command)
+        command && isShellResource(input, command) && (yield* flags.enabled("permission_command_format"))
+          ? yield* formatPermissionCommand(command, input.metadata?.shell)
           : undefined
       const metadata = base || (result.required || formatted ? {} : undefined)
       if (metadata && result.required) metadata.required = true
