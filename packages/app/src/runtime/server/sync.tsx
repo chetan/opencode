@@ -149,6 +149,7 @@ function createServerSyncContextInner(serverSDK: ServerSDK, data: Data) {
     loadProjects({ scope: serverSDK.scope, project: serverSDK.api.project, setGlobalStore, queryClient })
 
   const missingProjects = new Set<string>()
+
   const unsub = serverSDK.event.listen((event) => {
     connection.handleEvent({ type: event.type })
 
