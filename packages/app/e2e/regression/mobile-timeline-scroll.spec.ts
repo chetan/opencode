@@ -41,6 +41,7 @@ for (const device of ["Pixel 7"]) {
       test("keeps the reading position when older history arrives mid-swipe", async ({ page }) => {
         const older = Promise.withResolvers<void>()
         const requests: string[] = []
+
         const messages = Array.from({ length: 8 }, (_, index) => [
           userMessage([textPart(`prt_prepend_user_${index}`, `Prompt ${index}`)], {
             id: `msg_prepend_${index}a`,
@@ -61,7 +62,9 @@ for (const device of ["Pixel 7"]) {
           messages,
           pageMessages: (_, _limit, before) => {
             if (before === "oldest") return { items: messages.slice(0, 2) }
+
             if (before === "older") return { items: messages.slice(2, 12), cursor: "oldest" }
+
             return { items: messages.slice(12), cursor: "older" }
           },
           beforeMessagesResponse: ({ before }) => (before ? older.promise : Promise.resolve()),

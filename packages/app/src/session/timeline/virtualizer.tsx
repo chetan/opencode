@@ -411,6 +411,7 @@ export function createTimelineVirtualizer(input: Input) {
       // TanStack already moved its range. Translate the rows by the same delta
       // so the old reading position stays put until the native offset can move.
       setRendering("scrollAdjustment", (value) => value + delta)
+
       return true
     },
     scrollEndThreshold: 80,
