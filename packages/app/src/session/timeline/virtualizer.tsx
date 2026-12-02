@@ -407,6 +407,7 @@ export function createTimelineVirtualizer(input: Input) {
     },
     onDeferredScrollAnchor: (delta) => {
       if (!untrack(active) || !defersAdjustments(input.follow.peek())) return false
+
       // TanStack already moved its range. Translate the rows by the same delta
       // so the old reading position stays put until the native offset can move.
       setRendering("scrollAdjustment", (value) => value + delta)
