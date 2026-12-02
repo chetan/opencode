@@ -310,6 +310,10 @@ function createServerController(
 
   const discovered = createMemo(() => {
     const hidden = new Set(projects.hidden())
+    const closed = new Set(projects.closed())
+    for (const project of list()) {
+      if (closed.has(project.id)) hidden.add(pathKey(project.worktree))
+    }
     const opened = new Set(used().map((project) => pathKey(project.worktree)))
 
     return [

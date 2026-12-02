@@ -254,7 +254,16 @@ export const { use: useServers, provider: ServersProvider } = createSimpleContex
         previousKey: "server.v3",
       },
       ServerState,
-      { list: [], hidden: {}, lastProjectID: {}, usedProjectIDs: {}, closedProjectIDs: {}, hostnames: {}, projects: {} },
+      {
+        list: [],
+        hidden: {},
+        lastProjectID: {},
+        usedProjectIDs: {},
+        closedProjectIDs: {},
+        hiddenProjectPaths: {},
+        hostnames: {},
+        projects: {},
+      },
     )
 
     const language = useLanguage()
