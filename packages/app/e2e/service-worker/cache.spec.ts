@@ -128,6 +128,7 @@ const fixture = test.extend<{ site: Site }, { builds: Record<string, Record<stri
         const target = url.searchParams.get("rd")!
         const callback = new URL("/auth/callback", target)
         callback.searchParams.set("rd", target)
+
         return void response.writeHead(200, { "content-type": "text/html" }).end(`<a href="${callback}">Sign in</a>`)
       }
 
@@ -144,6 +145,7 @@ const fixture = test.extend<{ site: Site }, { builds: Record<string, Record<stri
         const login = new URL(`http://${request.headers.host}/auth/login`)
         login.hostname = "localhost"
         login.searchParams.set("rd", `http://${request.headers.host}${request.url}`)
+
         return void response.writeHead(302, { location: login.href }).end()
       }
 
@@ -572,6 +574,7 @@ fixture("bypasses cached HTML for API, assets, SSO proxies, and reauth", async (
   const asset = await page.goto(`${site.url}/_assets/missing.js`)
   expect(asset?.status()).toBe(404)
   expect(await asset?.text()).toBe("Not found")
+
   for (const prefix of ["outpost.goauthentik.io", "oauth2", ".pomerium", "_oauth", "cdn-cgi", ".auth", "authelia"]) {
     for (const path of [`/${prefix}?proxy-test=1`, `/${prefix}/callback?proxy-test=1&code=test`]) {
       const response = await page.goto(site.url + path)
@@ -580,6 +583,7 @@ fixture("bypasses cached HTML for API, assets, SSO proxies, and reauth", async (
       await expect(page.getByRole("heading")).toHaveText("Proxy endpoint")
     }
   }
+
   const local = await page.goto(`${site.url}/authelia-project?view=diff`)
   expect(local?.fromServiceWorker()).toBe(true)
   await expect(page.getByRole("heading")).toHaveText("old")
