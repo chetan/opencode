@@ -8,7 +8,7 @@ COPY . .
 RUN bun install --frozen-lockfile
 RUN OPENCODE_CHANNEL=latest OPENCODE_VERSION="$(bun -p 'require("./package.json").version')" \
     bun run packages/cli/script/build.ts --single --skip-install \
-    && cp packages/cli/dist/cli-linux-*/bin/opencode /opencode
+    && cp packages/cli/dist/opencode-linux-*/bin/opencode /opencode
 
 FROM ubuntu:noble
 
