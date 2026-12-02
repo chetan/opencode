@@ -30,13 +30,14 @@ test("proxy 401s trigger one recovery while preserving the route, query, hash, a
 test("OpenCode password challenges keep their readable body and never navigate", async () => {
   location.href = "https://opencode.example/workspace/session"
   const navigate = spyOn(location, "replace").mockImplementation(() => {})
-  const body = { _tag: "UnauthorizedError", message: "Authentication required" }
+  const body = '{"_tag":"UnauthorizedError","message":"Authentication required"}'
+  const challenge = () => new Response(body, { status: 401, headers: { "Content-Type": "application/json" } })
   spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(Response.json(body, { status: 401 }))
-    .mockResolvedValueOnce(Response.json(body, { status: 401 }))
+    .mockResolvedValueOnce(challenge())
+    .mockResolvedValueOnce(challenge())
   const request = createWebFetch()
 
-  expect(await (await request("/api/info")).json()).toEqual(body)
+  expect(await (await request("/api/info")).text()).toBe(body)
   await request("/api/info")
   expect(navigate).not.toHaveBeenCalled()
   expect(sessionStorage.getItem("opencode.auth-refresh")).toBeNull()
@@ -65,6 +66,7 @@ test("other origins and non-API requests retain their redirect behavior", async 
     await request(url, { redirect: "follow" })
     expect(fetcher).toHaveBeenLastCalledWith(url, { redirect: "follow" })
   }
+
   expect(navigate).not.toHaveBeenCalled()
 })
 
