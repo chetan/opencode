@@ -1,8 +1,13 @@
 import { Option, Schema } from "effect"
-import { For, Show } from "solid-js"
+import { createSignal, createUniqueId, For, onCleanup, Show } from "solid-js"
 import type { PermissionRequest } from "@opencode/client/promise"
 import { Button } from "@opencode/ui/button"
+import { useDialog } from "@opencode/ui/context/dialog"
+import { Dialog, DialogHeader, DialogTitle } from "@opencode/ui/dialog"
 import { DockPrompt } from "@opencode/session-ui/dock-prompt"
+import { ShellCode } from "@opencode/session-ui/shell-code"
+import { createCopyFeedback } from "@opencode/session-ui/copy"
+import { isShellResource } from "@opencode/util/shell-preview"
 import { Icon } from "@opencode/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
 
@@ -90,21 +95,84 @@ export function SessionPermissionDock(props: {
           <span data-slot="permission-spacer" aria-hidden="true" />
           {/* Scrolls rather than truncates: the user approves these arguments, so all of them must be reachable */}
           <div data-slot="permission-input" data-scrollable>
-            <For each={input()}>{(line) => <code class="text-text-weak break-all">{line}</code>}</For>
+            <For each={input()}>{(line) => <code class="text-v2-text-text-muted break-all">{line}</code>}</For>
           </div>
         </div>
       </Show>
 
       <Show when={props.request.resources.length > 0}>
-        <div data-slot="permission-row">
+        <div data-slot="permission-row" data-variant="resources">
           <span data-slot="permission-spacer" aria-hidden="true" />
-          <div data-slot="permission-patterns">
+          <div data-slot="permission-patterns" data-scrollable tabindex="0">
             <For each={props.request.resources}>
-              {(pattern) => <code class="text-text-base break-all">{pattern}</code>}
+              {(pattern) => {
+                const formatted = () =>
+                  props.request.resources.length === 1 && isString(props.request.metadata?.formattedCommand)
+                    ? props.request.metadata.formattedCommand
+                    : undefined
+
+                return (
+                  <Show when={isShellResource(props.request, pattern)} fallback={<code dir="ltr">{pattern}</code>}>
+                    <CommandReview command={pattern} formatted={formatted()} />
+                  </Show>
+                )
+              }}
             </For>
           </div>
         </div>
       </Show>
     </DockPrompt>
+  )
+}
+
+function CommandReview(props: { command: string; formatted?: string }) {
+  const language = useLanguage()
+  const dialog = useDialog()
+  const id = createUniqueId()
+  const copy = createCopyFeedback()
+  const [original, setOriginal] = createSignal(false)
+  const text = () => (original() ? props.command : (props.formatted ?? props.command))
+  onCleanup(() => dialog.close(id))
+
+  const controls = () => (
+    <>
+      <Show when={props.formatted}>
+        <Button variant="ghost" size="small" onClick={() => setOriginal(!original())}>
+          {language.t(original() ? "ui.permission.showFormatted" : "ui.permission.showOriginal")}
+        </Button>
+      </Show>
+      <Button variant="ghost" size="small" onClick={() => copy.copy(props.command)}>
+        {language.t(copy.copied() ? "ui.message.copied" : "ui.permission.copyOriginal")}
+      </Button>
+    </>
+  )
+
+  const expand = () =>
+    dialog.show(
+      () => (
+        <Dialog size="fullscreen">
+          <DialogHeader>
+            <DialogTitle>{language.t("ui.promptInput.shell")}</DialogTitle>
+          </DialogHeader>
+          <div data-slot="permission-command-tools">{controls()}</div>
+          <div data-slot="permission-command-reader" data-scrollable tabindex="0">
+            <ShellCode text={text()} />
+          </div>
+        </Dialog>
+      ),
+      undefined,
+      id,
+    )
+
+  return (
+    <div>
+      <div data-slot="permission-command-tools">
+        {controls()}
+        <Button variant="ghost" size="small" onClick={expand}>
+          {language.t("ui.permission.expandCommand")}
+        </Button>
+      </div>
+      <ShellCode text={text()} />
+    </div>
   )
 }

@@ -19,6 +19,9 @@ import { SessionStore } from "./session/store.js"
 import { PermissionPolicy } from "./permission/policy.js"
 import { PermissionSaved } from "./permission/saved.js"
 import { PluginHooks } from "./plugin/hooks.js"
+import { Flag } from "./flag.js"
+import { isShellResource } from "@opencode/util/shell-preview"
+import { formatPermissionCommand } from "./permission/shell-preview.js"
 
 export * as Policy from "./permission/policy.js"
 const PermissionEffect = Permission.Effect
@@ -185,6 +188,7 @@ const layer = Layer.effect(
     const saved = yield* PermissionSaved.Service
     const hooks = yield* PluginHooks.Service
     const options = yield* evaluateOptions
+    const flags = yield* Flag.Service
     const pending = new Map<ID, Pending>()
     const parents = new Map<string, Tool.CallID>()
     let closed = false
@@ -294,12 +298,21 @@ const layer = Layer.effect(
         reason: result.message,
       })
 
-    function request(
+    const request = Effect.fnUntraced(function* (
       input: AssertInput,
       result: { readonly message?: string; readonly required?: boolean; readonly save?: readonly string[] },
-    ): Request {
+    ) {
       const base = input.metadata && withoutUndefined(input.metadata)
-      const metadata = result.required ? { ...base, required: true } : base
+      if (base) delete base.formattedCommand
+      const command = input.resources.length === 1 ? input.resources[0] : undefined
+      const formatted =
+        command && isShellResource(input, command) && (yield* flags.enabled("permission_command_format"))
+          ? yield* formatPermissionCommand(command, input.metadata?.shell)
+          : undefined
+      const metadata = base || (result.required || formatted ? {} : undefined)
+      if (metadata && result.required) metadata.required = true
+      if (metadata && formatted) metadata.formattedCommand = formatted
+
       return {
         id: input.id ?? ID.create(),
         sessionID: input.sessionID,
@@ -309,8 +322,8 @@ const layer = Layer.effect(
         metadata,
         source: row(input.source),
         message: result.message,
-      }
-    }
+      } satisfies Request
+    })
 
     const create = (request: Request, agent?: Agent.ID) =>
       Effect.uninterruptible(
@@ -334,8 +347,9 @@ const layer = Layer.effect(
     const ask = Effect.fn("Permission.ask")(function* (input: AssertInput) {
       if (closed) return { id: input.id ?? ID.create(), effect: "deny" as const }
       const result = yield* evaluateInput(input)
-      const value = request(input, result)
-      if (result.effect === "ask") yield* create(value, input.agent)
+      if (result.effect !== "ask") return { id: input.id ?? ID.create(), effect: result.effect }
+      const value = yield* request(input, result)
+      yield* create(value, input.agent)
       return { id: value.id, effect: result.effect }
     })
 
@@ -347,7 +361,8 @@ const layer = Layer.effect(
           Effect.gen(function* () {
             if (result.effect === "deny") return yield* blocked(input, result)
             if (result.effect === "allow") return
-            const item = yield* create(request(input, result), input.agent)
+            const value = yield* restore(request(input, result))
+            const item = yield* create(value, input.agent)
             return yield* restore(Deferred.await(item.deferred)).pipe(
               // Deliberate defect tunnel: leaves wrap execution in blanket `mapError`, which
               // must not convert a user's decline into model-facing tool output. The decline
@@ -480,5 +495,6 @@ export const node = makeLocationNode({
     SessionStore.node,
     PermissionSaved.node,
     PluginHooks.node,
+    Flag.node,
   ],
 })
