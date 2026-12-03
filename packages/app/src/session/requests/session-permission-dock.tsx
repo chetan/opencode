@@ -110,6 +110,7 @@ export function SessionPermissionDock(props: {
                   props.request.resources.length === 1 && isString(props.request.metadata?.formattedCommand)
                     ? props.request.metadata.formattedCommand
                     : undefined
+
                 return (
                   <Show when={isShellResource(props.request, pattern)} fallback={<code dir="ltr">{pattern}</code>}>
                     <CommandReview command={pattern} formatted={formatted()} />
@@ -145,6 +146,7 @@ function CommandReview(props: { command: string; formatted?: string }) {
       </Button>
     </>
   )
+
   const expand = () =>
     dialog.show(
       () => (
