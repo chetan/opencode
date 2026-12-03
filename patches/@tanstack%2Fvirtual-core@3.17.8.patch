@@ -1,5 +1,5 @@
 diff --git a/dist/cjs/index.cjs b/dist/cjs/index.cjs
-index e470032a9572b3ced764ca02238a8c6be435a9d4..902c47808560403bae7d365b83b25c3dc2b9d580 100644
+index e470032a9572b3ced764ca02238a8c6be435a9d4..e33868184cdc77b0718afa62397afe04f3d42b68 100644
 --- a/dist/cjs/index.cjs
 +++ b/dist/cjs/index.cjs
 @@ -289,7 +289,7 @@ class Virtualizer {
@@ -125,6 +125,15 @@ index e470032a9572b3ced764ca02238a8c6be435a9d4..902c47808560403bae7d365b83b25c3d
              if (this._iosTouchEndTimerId !== null && this.targetWindow != null) {
                this.targetWindow.clearTimeout(this._iosTouchEndTimerId);
                this._iosTouchEndTimerId = null;
+@@ -490,7 +506,7 @@ class Virtualizer {
+         const [key, _offset, followOnAppend, anchorDelta] = anchor;
+         if (key !== null && !followOnAppend) {
+           if (isIOSWebKit() && (this.isScrolling || this._iosTouching || this._iosJustTouchEnded)) {
+-            if (anchorDelta !== 0) {
++            if (anchorDelta !== 0 && !this.options.onDeferredScrollAnchor?.(anchorDelta)) {
+               this._iosDeferredAdjustment += anchorDelta;
+             }
+           } else {
 @@ -725,17 +741,20 @@ class Virtualizer {
          this.getMeasurements(),
          this.getSize(),
@@ -178,10 +187,18 @@ index e470032a9572b3ced764ca02238a8c6be435a9d4..902c47808560403bae7d365b83b25c3d
              adjustments: void 0,
              behavior: "auto"
 diff --git a/dist/cjs/index.d.cts b/dist/cjs/index.d.cts
-index cc1001b8a14d06aa73a3a9e8f59870557ee9e7d6..70b202ed436ce1f3283a8465a81faf2e6e2e7983 100644
+index cc1001b8a14d06aa73a3a9e8f59870557ee9e7d6..74a6eec0170274903e72fceeca40a21eb756ef88 100644
 --- a/dist/cjs/index.d.cts
 +++ b/dist/cjs/index.d.cts
-@@ -144,7 +144,7 @@ export declare class Virtualizer<TScrollElement extends Element | Window, TItemE
+@@ -79,6 +79,7 @@ export interface VirtualizerOptions<TScrollElement extends Element | Window, TIt
+     lanes?: number;
+     anchorTo?: ScrollAnchor;
+     followOnAppend?: FollowOnAppend;
++    onDeferredScrollAnchor?: (delta: number) => boolean;
+     scrollEndThreshold?: number;
+     isScrollingResetDelay?: number;
+     useScrollendEvent?: boolean;
+@@ -144,7 +145,7 @@ export declare class Virtualizer<TScrollElement extends Element | Window, TItemE
              startIndex: number;
              endIndex: number;
          } | null;
@@ -191,10 +208,18 @@ index cc1001b8a14d06aa73a3a9e8f59870557ee9e7d6..70b202ed436ce1f3283a8465a81faf2e
      getVirtualIndexes: {
          (): number[];
 diff --git a/dist/esm/index.d.ts b/dist/esm/index.d.ts
-index 6b43c0aea7ed9eeef75cbfb1351fcbd243913bdd..7be2680967934ddfbc4583a210a3d11ee2cddc94 100644
+index 6b43c0aea7ed9eeef75cbfb1351fcbd243913bdd..1cb4888c14dabea8778f8f9896601eccf3f95962 100644
 --- a/dist/esm/index.d.ts
 +++ b/dist/esm/index.d.ts
-@@ -144,7 +144,7 @@ export declare class Virtualizer<TScrollElement extends Element | Window, TItemE
+@@ -79,6 +79,7 @@ export interface VirtualizerOptions<TScrollElement extends Element | Window, TIt
+     lanes?: number;
+     anchorTo?: ScrollAnchor;
+     followOnAppend?: FollowOnAppend;
++    onDeferredScrollAnchor?: (delta: number) => boolean;
+     scrollEndThreshold?: number;
+     isScrollingResetDelay?: number;
+     useScrollendEvent?: boolean;
+@@ -144,7 +145,7 @@ export declare class Virtualizer<TScrollElement extends Element | Window, TItemE
              startIndex: number;
              endIndex: number;
          } | null;
@@ -204,7 +229,7 @@ index 6b43c0aea7ed9eeef75cbfb1351fcbd243913bdd..7be2680967934ddfbc4583a210a3d11e
      getVirtualIndexes: {
          (): number[];
 diff --git a/dist/esm/index.js b/dist/esm/index.js
-index 2495b26cf2c3589213546b3958eaadf2eb6b751d..5fb5162c2a6fae89ce004631dfe2d9ff28ba98a7 100644
+index 2495b26cf2c3589213546b3958eaadf2eb6b751d..245914b01652f39de9a6205257186153ced925ef 100644
 --- a/dist/esm/index.js
 +++ b/dist/esm/index.js
 @@ -287,7 +287,7 @@ class Virtualizer {
@@ -330,6 +355,15 @@ index 2495b26cf2c3589213546b3958eaadf2eb6b751d..5fb5162c2a6fae89ce004631dfe2d9ff
              if (this._iosTouchEndTimerId !== null && this.targetWindow != null) {
                this.targetWindow.clearTimeout(this._iosTouchEndTimerId);
                this._iosTouchEndTimerId = null;
+@@ -488,7 +504,7 @@ class Virtualizer {
+         const [key, _offset, followOnAppend, anchorDelta] = anchor;
+         if (key !== null && !followOnAppend) {
+           if (isIOSWebKit() && (this.isScrolling || this._iosTouching || this._iosJustTouchEnded)) {
+-            if (anchorDelta !== 0) {
++            if (anchorDelta !== 0 && !this.options.onDeferredScrollAnchor?.(anchorDelta)) {
+               this._iosDeferredAdjustment += anchorDelta;
+             }
+           } else {
 @@ -723,17 +739,20 @@ class Virtualizer {
          this.getMeasurements(),
          this.getSize(),
@@ -383,10 +417,19 @@ index 2495b26cf2c3589213546b3958eaadf2eb6b751d..5fb5162c2a6fae89ce004631dfe2d9ff
              adjustments: void 0,
              behavior: "auto"
 diff --git a/src/index.ts b/src/index.ts
-index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c87e6c23cf 100644
+index dc6f1010c4d4758de9c46fb8d69209e582e47171..bb4f454e9ce5b6ce61afb191fea317d21edfc113 100644
 --- a/src/index.ts
 +++ b/src/index.ts
-@@ -567,7 +567,7 @@ export class Virtualizer<
+@@ -365,6 +365,8 @@ export interface VirtualizerOptions<
+   lanes?: number
+   anchorTo?: ScrollAnchor
+   followOnAppend?: FollowOnAppend
++  // Return true if the renderer will apply and reconcile an iOS anchor correction.
++  onDeferredScrollAnchor?: (delta: number) => boolean
+   scrollEndThreshold?: number
+   isScrollingResetDelay?: number
+   useScrollendEvent?: boolean
+@@ -567,7 +569,7 @@ export class Virtualizer<
      const prevOptions = this.options as
        | Required<VirtualizerOptions<TScrollElement, TItemElement>>
        | undefined
@@ -395,7 +438,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
      let followOnAppend: ScrollBehavior | null = null
      let edgeKeysChanged = false
 
-@@ -575,7 +575,6 @@ export class Virtualizer<
+@@ -575,7 +577,6 @@ export class Virtualizer<
        prevOptions !== undefined &&
        prevOptions.enabled &&
        merged.enabled &&
@@ -403,7 +446,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
        this.scrollElement !== null
      ) {
        const prevCount = prevOptions.count
-@@ -600,6 +599,10 @@ export class Virtualizer<
+@@ -600,6 +601,10 @@ export class Virtualizer<
 
        if (didEdgeKeysChange) {
          edgeKeysChanged = true
@@ -414,7 +457,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
          const item =
            prevCount > 0
              ? (this.getVirtualItemForOffset(this.getScrollOffset()) ??
-@@ -607,13 +610,20 @@ export class Virtualizer<
+@@ -607,13 +612,20 @@ export class Virtualizer<
              : null
 
          if (item) {
@@ -439,7 +482,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
 
          if (
            behavior &&
-@@ -646,35 +656,36 @@ export class Virtualizer<
+@@ -646,35 +658,36 @@ export class Virtualizer<
      // frame, producing a visible "jump" on prepend with dynamic sizes.
      let anchorResolved = false
      let anchorDelta = 0
@@ -496,7 +539,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
          followOnAppend,
          anchorDelta,
        ]
-@@ -895,7 +906,18 @@ export class Virtualizer<
+@@ -895,7 +908,18 @@ export class Virtualizer<
        // and _flushIosDeferredIfReady so we only burn the path on iOS.
        if ('addEventListener' in this.scrollElement) {
          const scrollEl = this.scrollElement as unknown as EventTarget
@@ -516,7 +559,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
            this._iosTouching = true
            this._iosJustTouchEnded = false
            if (this._iosTouchEndTimerId !== null && this.targetWindow != null) {
-@@ -904,6 +926,7 @@ export class Virtualizer<
+@@ -904,6 +928,7 @@ export class Virtualizer<
            }
          }
          const onTouchEnd = () => {
@@ -524,7 +567,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
            this._iosTouching = false
            if (!isIOSWebKit() || this.targetWindow == null) {
              // Non-iOS: nothing more to track. Just clear the touching flag.
-@@ -924,14 +947,9 @@ export class Virtualizer<
+@@ -924,14 +949,9 @@ export class Virtualizer<
            onTouchStart,
            addEventListenerOptions,
          )
@@ -540,7 +583,16 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
            if (this._iosTouchEndTimerId !== null && this.targetWindow != null) {
              this.targetWindow.clearTimeout(this._iosTouchEndTimerId)
              this._iosTouchEndTimerId = null
-@@ -1058,7 +1076,18 @@ export class Virtualizer<
+@@ -965,7 +985,7 @@ export class Virtualizer<
+           isIOSWebKit() &&
+           (this.isScrolling || this._iosTouching || this._iosJustTouchEnded)
+         ) {
+-          if (anchorDelta !== 0) {
++          if (anchorDelta !== 0 && !this.options.onDeferredScrollAnchor?.(anchorDelta)) {
+             this._iosDeferredAdjustment += anchorDelta
+           }
+         } else {
+@@ -1058,7 +1078,18 @@ export class Virtualizer<
 
      const targetChanged = targetOffset !== this.scrollState.lastTargetOffset
 
@@ -560,7 +612,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
        this.scrollState.stableFrames++
        if (this.scrollState.stableFrames >= STABLE_FRAMES) {
          // Final-pass exact landing. The reconcile-stable check uses a 1.01px
-@@ -1067,7 +1096,7 @@ export class Virtualizer<
+@@ -1067,7 +1098,7 @@ export class Virtualizer<
          // commit the exact target so consumers calling scrollToIndex(N)
          // end up at the EXACT computed position of item N — matching
          // virtuoso's 0px landing accuracy rather than our prior 0.5-1px.
@@ -569,7 +621,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
            this._scrollToOffset(targetOffset, {
              adjustments: undefined,
              behavior: 'auto',
-@@ -1410,16 +1439,25 @@ export class Virtualizer<
+@@ -1410,16 +1441,25 @@ export class Virtualizer<
        this.getSize(),
        this.getScrollOffset(),
        this.options.lanes,
@@ -597,7 +649,7 @@ index dc6f1010c4d4758de9c46fb8d69209e582e47171..3c1fb0c56d1666c7c33d4f8303a345c8
          lanes,
          // Pass the typed array so binary search + forward-walk can read
          // start/end directly from Float64Array, skipping the Proxy traps.
-@@ -1937,12 +1975,13 @@ export class Virtualizer<
+@@ -1937,12 +1977,13 @@ export class Virtualizer<
    takeSnapshot = (): Array<VirtualItem> => {
      const snapshot: Array<VirtualItem> = []
      if (this.itemSizeCache.size === 0) return snapshot
