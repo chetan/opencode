@@ -19,6 +19,7 @@ function serverSchema() {
     hidden: {},
     lastProjectID: {},
     usedProjectIDs: {},
+    hiddenProjectPaths: {},
     hostnames: {},
     projects: {},
   })
@@ -136,12 +137,14 @@ test("used and last projects follow dynamic server scopes, and migration consume
   })
 
   projects.touch("remote-project")
+  projects.hidePath("/private")
   expect(projects.last()).toBe("remote-project")
   expect(projects.used()).toEqual(["remote-project"])
   expect(projects.legacy()).toBeUndefined()
   props.canonicalLocalServer = props.server
   expect(projects.last()).toBeUndefined()
   expect(projects.legacy()).toEqual(["/a"])
+  expect(projects.hidden()).toEqual([])
   projects.migrate(["a", "b"])
   projects.touch("a")
   projects.hide(["b"])
@@ -149,4 +152,5 @@ test("used and last projects follow dynamic server scopes, and migration consume
   expect(store.projects).toEqual({ other: [{ worktree: "/b" }] })
   expect(store.lastProjectID).toEqual({ local: "a", [props.server]: "remote-project" })
   expect(store.usedProjectIDs).toEqual({ local: ["a"], [props.server]: ["remote-project"] })
+  expect(store.hiddenProjectPaths).toEqual({ [props.server]: ["/private"] })
 })
