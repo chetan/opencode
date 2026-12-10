@@ -9,6 +9,7 @@ const initial = {
   lastProjectID: {},
   usedProjectIDs: {},
   closedProjectIDs: {},
+  hiddenProjectPaths: {},
   hostnames: {},
   projects: {},
 }
@@ -56,6 +57,7 @@ describe("server persistence schema", () => {
       lastProjectID: { local: "project" },
       usedProjectIDs: {},
       closedProjectIDs: {},
+      hiddenProjectPaths: {},
       hostnames: {},
       projects: { local: [{ worktree: "/project" }] },
     })

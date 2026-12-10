@@ -46,6 +46,7 @@ export function createServerProjects(input: {
   setStore: SetStoreFunction<StoredState>
 }) {
   const used = () => input.store.usedProjectIDs[input.scope()] ?? []
+  const hidden = () => input.store.hiddenProjectPaths[input.scope()] ?? []
 
   const closed = () => input.store.closedProjectIDs[input.scope()] ?? []
 
@@ -76,8 +77,19 @@ export function createServerProjects(input: {
       })
     },
     used,
+    hidden,
     use,
     closed,
+    showPath(key: string) {
+      if (!hidden().includes(key)) return
+
+      input.setStore("hiddenProjectPaths", input.scope(), hidden().filter((path) => path !== key))
+    },
+    hidePath(key: string) {
+      if (hidden().includes(key)) return
+
+      input.setStore("hiddenProjectPaths", input.scope(), [...hidden(), key])
+    },
     hide(projectIDs: string[]) {
       batch(() => {
         input.setStore(
@@ -242,7 +254,16 @@ export const { use: useServers, provider: ServersProvider } = createSimpleContex
         previousKey: "server.v3",
       },
       ServerState,
-      { list: [], hidden: {}, lastProjectID: {}, usedProjectIDs: {}, closedProjectIDs: {}, hostnames: {}, projects: {} },
+      {
+        list: [],
+        hidden: {},
+        lastProjectID: {},
+        usedProjectIDs: {},
+        closedProjectIDs: {},
+        hiddenProjectPaths: {},
+        hostnames: {},
+        projects: {},
+      },
     )
 
     const language = useLanguage()
