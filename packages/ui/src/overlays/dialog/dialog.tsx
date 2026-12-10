@@ -25,7 +25,7 @@ export interface DialogProps extends ParentProps {
    * a choice. large: 680×600, for palettes, pickers and lists. x-large: 880×680, for long documents and settings-like
    * panels. Each clamps to the window.
    */
-  size?: "normal" | "tall" | "large" | "x-large"
+  size?: "normal" | "tall" | "large" | "x-large" | "fullscreen"
   /** Height follows the content, up to the size's height. Tall and larger sizes grow down from a fixed top edge. */
   fit?: boolean
   variant?: "default" | "settings"

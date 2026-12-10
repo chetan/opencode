@@ -5,6 +5,7 @@ import { Effect, Result, Schema } from "effect"
 import { FileAccess } from "../file-access.js"
 import { PermissionPolicy } from "../permission/policy.js"
 import { ShellParse } from "./parse.js"
+import { ShellSelect } from "./select.js"
 
 export class UnverifiableError extends Schema.TaggedError<UnverifiableError>()("ShellPermissions.UnverifiableError", {
   reason: Schema.String,
@@ -25,6 +26,7 @@ export const requests = Effect.fnUntraced(function* <E>(
     readonly policy: Effect.Effect<PermissionPolicy.Policy, E>
   },
 ) {
+  const shell = ShellSelect.name(input.program)
   const scanned = yield* Effect.result(
     ShellParse.scan(input.command, input.program, input.target.absolute, {
       // The server's home is where a local `~` points, which a bare `os.homedir()` can miss.
@@ -40,7 +42,7 @@ export const requests = Effect.fnUntraced(function* <E>(
     // is never saved as a pattern.
     return [
       { action: "external_directory", resources: ["*"], save: undefined },
-      { action: "shell", resources: [input.command], save: undefined, metadata: { reason: scanned.failure.reason } },
+      { action: "shell", resources: [input.command], save: undefined, metadata: { shell, reason: scanned.failure.reason } },
     ]
   }
   const parsed = scanned.success
@@ -55,6 +57,7 @@ export const requests = Effect.fnUntraced(function* <E>(
           action: "shell",
           resources: parsed.commands.length > 0 ? parsed.commands.map((command) => command.resource) : [input.command],
           save: parsed.commands.map((command) => command.save),
+          metadata: { shell },
         }
       : undefined
   return [external, command].flatMap((request) =>
