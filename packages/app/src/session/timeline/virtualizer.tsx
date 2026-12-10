@@ -112,7 +112,7 @@ type Input = {
   scroll: Accessor<{ overflow: boolean; jump: boolean }>
   onResumeScroll: (behavior?: ScrollBehavior) => void
   focusComposer?: () => void
-  setScrollRef: (element: HTMLDivElement | undefined) => void
+  setScrollRef: (element: HTMLDivElement | undefined, readOffset: () => number) => void
   /** The rows' content changed height. */
   onContentResize: () => void
   /** Height of the composer region floating over the timeline's bottom edge, where the timeline fades out. */
@@ -193,6 +193,7 @@ export function createTimelineVirtualizer(input: Input) {
   )
 
   const [rendering, setRendering] = createStore({ scrollAdjustment: 0 })
+  const readOffset = () => (listRoot()?.scrollTop ?? 0) + rendering.scrollAdjustment
 
   const rows = input.projection.rows
   const rowByKey = input.projection.rowByKey
@@ -403,6 +404,15 @@ export function createTimelineVirtualizer(input: Input) {
     },
     get followOnAppend() {
       return input.follow.following()
+    },
+    onDeferredScrollAnchor: (delta) => {
+      if (!untrack(active) || !defersAdjustments(input.follow.peek())) return false
+
+      // TanStack already moved its range. Translate the rows by the same delta
+      // so the old reading position stays put until the native offset can move.
+      setRendering("scrollAdjustment", (value) => value + delta)
+
+      return true
     },
     scrollEndThreshold: 80,
     get scrollMargin() {
@@ -637,7 +647,8 @@ export function createTimelineVirtualizer(input: Input) {
     const adjustment = rendering.scrollAdjustment
     const root = listRoot()
 
-    if (!adjustment || !root) return
+    // WebKit can discard the write while rubber-banding past the start.
+    if (!adjustment || !root || root.scrollTop < 0) return
     // Transfer the translation into the native offset in the same paint.
     batch(() => {
       setRendering("scrollAdjustment", 0)
@@ -665,7 +676,7 @@ export function createTimelineVirtualizer(input: Input) {
     if (!active()) return
     const root = listRoot()
 
-    if (root) input.setScrollRef(root)
+    if (root) input.setScrollRef(root, readOffset)
     input.setVisibleRef?.(visibleArea())
     queueMicrotask(() => {
       if (!active() || !root?.isConnected) return
@@ -939,7 +950,7 @@ export function createTimelineVirtualizer(input: Input) {
     scrollTop = root.scrollTop
     maxScroll = root.scrollHeight - root.clientHeight
 
-    if (active()) input.setScrollRef(root)
+    if (active()) input.setScrollRef(root, readOffset)
     viewportObserver?.observe(root)
     dispatchCold(CHECK_REQUESTED)
     // The scrollbar thumb sits beside the viewport and stops its pointerdown from propagating, so
@@ -1298,7 +1309,7 @@ export function createTimelineVirtualizer(input: Input) {
     dispatchCold(DISPOSED)
 
     if (active()) {
-      input.setScrollRef(undefined)
+      input.setScrollRef(undefined, readOffset)
       input.setRevealMessage?.(() => {})
       input.setScrollToEnd?.(() => {})
       input.setPage?.(() => {})
