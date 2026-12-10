@@ -27,7 +27,7 @@ const timelineScroller = (page: Page) =>
 // scrollport. Disable it so the visual assertion measures the supplied gesture.
 test.use({ colorScheme: "light", launchOptions: { args: ["--disable-features=ResamplingScrollEvents"] } })
 
-for (const device of ["Pixel 7"]) {
+for (const device of ["Pixel 7", "iPhone 13"]) {
   test.describe(device, () => {
     // Chromium drives native touch input, including the virtualizer's iOS user-agent path.
     test.use({
@@ -37,7 +37,7 @@ for (const device of ["Pixel 7"]) {
       viewport: { width: 390, height: 844 },
     })
 
-    if (device === "iPhone 13")
+    if (device === "iPhone 13") {
       test("keeps the reading position when older history arrives mid-swipe", async ({ page }) => {
         const older = Promise.withResolvers<void>()
         const requests: string[] = []
@@ -114,6 +114,9 @@ for (const device of ["Pixel 7"]) {
         expect(await position()).toBeCloseTo(before, 0)
         expect(requests).toEqual(["older"])
       })
+
+      return
+    }
 
     test("reversing a touch drag stops following streamed output", async ({ page }, testInfo) => {
       const partID = "prt_mobile_stream"
